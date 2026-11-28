@@ -27,6 +27,18 @@
   <provides><binary>easycalc</binary></provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.0" date="2026-11-28">
+      <description>
+        <p>Fix & Improvements.</p>
+        <ul>
+          <li>Discount calculator: fill in any two of price, percent off, amount off and final price to get the others.</li>
+          <li>Keyboard shortcuts: Ctrl+Tab and Ctrl+Shift+Tab switch between tabs.</li>
+          <li>A typed or pasted `.` or `,` is converted to your locale's decimal separator (Discount and Unit price tabs).</li>
+          <li>Unit price: "Add item" is now below the cards, stays in view and focuses the new row.</li>
+          <li>Removed:  The Percentage tab is replaced by Discount. The "Percentage of a value" and "Increase / decrease" calculators are no longer available.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-16"/>
   </releases>
 </component>
