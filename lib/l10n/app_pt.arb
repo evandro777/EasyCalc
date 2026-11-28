@@ -13,7 +13,7 @@
   "version": "Versão {v}",
   "author": "Autor: {name}",
   "license": "Licença: {name}",
-  "appDescription": "Calculadora, comparação de preço unitário e porcentagens.",
+  "appDescription": "Calculadora, comparação de preço unitário e descontos.",
   "history": "Histórico",
   "clearHistory": "Limpar histórico",
   "noHistory": "Nenhum cálculo ainda",

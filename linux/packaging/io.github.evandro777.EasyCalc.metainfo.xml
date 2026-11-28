@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.evandro777.EasyCalc</id>
   <name>EasyCalc</name>
-  <summary>Calculator, unit price comparison and percentages</summary>
+  <summary>Calculator, unit price comparison and discounts</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>
@@ -20,16 +20,16 @@
       <image>https://evandro777.github.io/EasyCalc/screenshots/unit-price.png</image>
     </screenshot>
     <screenshot>
-      <image>https://evandro777.github.io/EasyCalc/screenshots/percentage.png</image>
+      <image>https://evandro777.github.io/EasyCalc/screenshots/discount.png</image>
     </screenshot>
   </screenshots>
   <launchable type="desktop-id">io.github.evandro777.EasyCalc.desktop</launchable>
   <provides><binary>easycalc</binary></provides>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.1.0" date="2026-11-28">
+    <release version="1.1.1" date="2026-11-28">
       <description>
-        <p>Fix & Improvements.</p>
+        <p>Fix &amp; Improvements.</p>
         <ul>
           <li>Discount calculator: fill in any two of price, percent off, amount off and final price to get the others.</li>
           <li>Keyboard shortcuts: Ctrl+Tab and Ctrl+Shift+Tab switch between tabs.</li>

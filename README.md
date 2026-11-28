@@ -4,12 +4,13 @@ A small calculator for Android and Linux (AppImage, Flatpak), in English and Bra
 
 - **Calculator:** keypad and keyboard input, editable expression, history.
 - **Unit price:** enter price and quantity per item; the cheapest one is highlighted.
-- **Discount:** a discount calculator (price with a % off, a fixed amount off, or a final price).
+- **Discount:** fill in any two of price, percent off, amount off and final price to get the others.
+- **Keyboard:** Ctrl+Tab and Ctrl+Shift+Tab switch between tabs.
 
 License: GPL-3.0-or-later. App ID: `io.github.evandro777.EasyCalc`.
 
 ![Unit price comparison](docs/site/screenshots/unit-price.png)
-![Percentage](docs/site/screenshots/percentage.png)
+![Discount calculator](docs/site/screenshots/discount.png)
 
 ## Install
 

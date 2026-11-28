@@ -16,7 +16,7 @@
   "@author": { "placeholders": { "name": { "type": "String" } } },
   "license": "License: {name}",
   "@license": { "placeholders": { "name": { "type": "String" } } },
-  "appDescription": "Calculator, unit price comparison and percentages.",
+  "appDescription": "Calculator, unit price comparison and discounts.",
   "history": "History",
   "clearHistory": "Clear history",
   "noHistory": "No calculations yet",

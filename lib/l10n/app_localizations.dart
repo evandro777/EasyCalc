@@ -179,7 +179,7 @@ abstract class AppLocalizations {
   /// No description provided for @appDescription.
   ///
   /// In en, this message translates to:
-  /// **'Calculator, unit price comparison and percentages.'**
+  /// **'Calculator, unit price comparison and discounts.'**
   String get appDescription;
 
   /// No description provided for @history.

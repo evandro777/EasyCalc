@@ -53,13 +53,17 @@ jobs:
             echo "no keystore secret: debug-signed build"; exit 0
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          {
-            echo "EASYCALC_KEYSTORE=$RUNNER_TEMP/release.jks"
-            echo "EASYCALC_KEYSTORE_PASSWORD=$EASYCALC_KEYSTORE_PASSWORD"
-            echo "EASYCALC_KEY_ALIAS=$EASYCALC_KEY_ALIAS"
-          } >> "$GITHUB_ENV"
+          # build.gradle.kts reads only this file. keytool's PKCS12 uses one password for store and key.
+          printf '%s\n' "storeFile=$RUNNER_TEMP/release.jks" "storePassword=$EASYCALC_KEYSTORE_PASSWORD" \
+            "keyAlias=$EASYCALC_KEY_ALIAS" "keyPassword=$EASYCALC_KEYSTORE_PASSWORD" > android/key.properties
       - run: flutter build apk --release
       - run: flutter build appbundle --release
+      - name: A tag is not debug-signed
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          certs=$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk)
+          if grep -q 'CN=Android Debug' <<<"$certs"; then echo "APK is debug-signed"; exit 1; fi
       - name: Name the files
         run: |
           version="${GITHUB_REF_NAME#v}"

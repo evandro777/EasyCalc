@@ -56,7 +56,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get appDescription =>
-      'Calculadora, comparação de preço unitário e porcentagens.';
+      'Calculadora, comparação de preço unitário e descontos.';
 
   @override
   String get history => 'Histórico';

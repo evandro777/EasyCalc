@@ -56,7 +56,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appDescription =>
-      'Calculator, unit price comparison and percentages.';
+      'Calculator, unit price comparison and discounts.';
 
   @override
   String get history => 'History';

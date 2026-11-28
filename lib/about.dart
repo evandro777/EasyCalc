@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'l10n/app_localizations.dart';
 
 /// Keep in sync with `version:` in pubspec.yaml (test/logic_test.dart checks it).
-const appVersion = '1.1.0';
+const appVersion = '1.1.1';
 const _url = 'github.com/evandro777/EasyCalc';
 
 void showAbout(BuildContext context) {

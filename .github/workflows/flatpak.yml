@@ -126,7 +126,7 @@ jobs:
           Title=EasyCalc
           Url=https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/
           Homepage=https://github.com/${GITHUB_REPOSITORY}
-          Comment=Calculator, unit price and percentages
+          Comment=Calculator, unit price and discounts
           RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
           GPGKey=$(cat linux/packaging/signing-key.b64)
           EOF
