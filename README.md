@@ -4,7 +4,7 @@ A small calculator for Android and Linux (AppImage, Flatpak), in English and Bra
 
 - **Calculator:** keypad and keyboard input, editable expression, history.
 - **Unit price:** enter price and quantity per item; the cheapest one is highlighted.
-- **Percentage:** fill any two fields and the third is calculated.
+- **Discount:** a discount calculator (price with a % off, a fixed amount off, or a final price).
 
 License: GPL-3.0-or-later. App ID: `io.github.evandro777.EasyCalc`.
 

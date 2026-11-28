@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_menu.dart';
@@ -83,6 +84,31 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Global, not CallbackShortcuts: must work even when nothing on the page has focus.
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  bool _onKey(KeyEvent e) {
+    final keys = HardwareKeyboard.instance;
+    if (e is! KeyDownEvent ||
+        e.logicalKey != LogicalKeyboardKey.tab ||
+        !keys.isControlPressed ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
+    }
+    setState(() => _tab = (_tab + (keys.isShiftPressed ? 2 : 1)) % 3);
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) {

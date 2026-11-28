@@ -119,7 +119,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabPercent.
   ///
   /// In en, this message translates to:
-  /// **'Percentage'**
+  /// **'Discount'**
   String get tabPercent;
 
   /// No description provided for @error.
@@ -266,71 +266,41 @@ abstract class AppLocalizations {
   /// **'Calculated'**
   String get calculated;
 
-  /// No description provided for @ofWord.
+  /// No description provided for @orWord.
   ///
   /// In en, this message translates to:
-  /// **'of'**
-  String get ofWord;
+  /// **'or'**
+  String get orWord;
 
-  /// No description provided for @percentOfTitle.
+  /// No description provided for @discountTitle.
   ///
   /// In en, this message translates to:
-  /// **'Percentage of a value'**
-  String get percentOfTitle;
+  /// **'Discount'**
+  String get discountTitle;
 
-  /// No description provided for @percent.
+  /// No description provided for @fillTwoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in any two fields.'**
+  String get fillTwoHint;
+
+  /// No description provided for @discount.
   ///
   /// In en, this message translates to:
   /// **'Percent (%)'**
-  String get percent;
+  String get discount;
 
-  /// No description provided for @ofValue.
+  /// No description provided for @discountAmount.
   ///
   /// In en, this message translates to:
-  /// **'Of value'**
-  String get ofValue;
+  /// **'Amount'**
+  String get discountAmount;
 
-  /// No description provided for @result.
+  /// No description provided for @finalPrice.
   ///
   /// In en, this message translates to:
-  /// **'Result'**
-  String get result;
-
-  /// No description provided for @changeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Increase / decrease'**
-  String get changeTitle;
-
-  /// No description provided for @from.
-  ///
-  /// In en, this message translates to:
-  /// **'From'**
-  String get from;
-
-  /// No description provided for @changePercent.
-  ///
-  /// In en, this message translates to:
-  /// **'Change (%)'**
-  String get changePercent;
-
-  /// No description provided for @to.
-  ///
-  /// In en, this message translates to:
-  /// **'To'**
-  String get to;
-
-  /// No description provided for @increase.
-  ///
-  /// In en, this message translates to:
-  /// **'Increase'**
-  String get increase;
-
-  /// No description provided for @decrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Decrease'**
-  String get decrease;
+  /// **'Final price'**
+  String get finalPrice;
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'amber.dart';
@@ -14,6 +15,15 @@ String fmt(BuildContext context, double v, {int digits = 8}) {
   return s == '-0' ? '0' : s; // a tiny negative like -2.8e-17 rounds to "-0"
 }
 
+/// Turns a typed or pasted '.' or ',' into the locale decimal separator.
+TextInputFormatter decimalFormatter(BuildContext context) {
+  final sep = fmt(context, 0.5)[1];
+  // 1:1 character swap, so the cursor and selection stay valid.
+  return TextInputFormatter.withFunction(
+    (_, v) => v.copyWith(text: v.text.replaceAll(RegExp('[.,]'), sep)),
+  );
+}
+
 class PercentPage extends StatelessWidget {
   const PercentPage({super.key});
 
@@ -25,52 +35,47 @@ class PercentPage extends StatelessWidget {
       children: [
         const Align(alignment: Alignment.centerRight, child: AppMenu()),
         SolverCard(
-          title: l.percentOfTitle,
-          labels: [l.percent, l.ofValue, l.result],
-          solve: solvePercentOf,
-          connectors: [l.ofWord, '='],
-        ),
-        const SizedBox(height: 16),
-        SolverCard(
-          title: l.changeTitle,
-          labels: [l.from, l.changePercent, l.to],
-          solve: solveChange,
-          signed: true,
-          connectors: const [null, '='],
+          title: l.discountTitle,
+          labels: [l.price, l.discount, l.discountAmount, l.finalPrice],
+          solve: solveDiscount,
+          money: 2,
+          anchor: 0,
         ),
       ],
     );
   }
 }
 
-/// Three linked fields: fill any two and the third is computed.
-/// [signed] adds an Increase/Decrease toggle for field 1 (the field then holds the magnitude).
+/// Linked fields: fill any two and the others are computed.
 class SolverCard extends StatefulWidget {
   const SolverCard({
     super.key,
     required this.title,
     required this.labels,
     required this.solve,
-    required this.connectors,
-    this.signed = false,
+    this.money,
+    this.anchor,
   });
 
   final String title;
   final List<String> labels;
-  final List<double>? Function(double?, double?, double?) solve;
-  final List<String?>
-  connectors; // between fields 0|1 and 1|2 (null → the toggle goes there)
-  final bool signed;
+
+  /// Gets one value per field (two non-null) and returns them all, or null.
+  final List<double>? Function(List<double?>) solve;
+  final int? money; // field shown with the currency symbol
+  final int? anchor; // once typed, never recomputed
 
   @override
   State<SolverCard> createState() => _SolverCardState();
 }
 
 class _SolverCardState extends State<SolverCard> {
-  final _c = List.generate(3, (_) => TextEditingController());
-  final _order = <int>[]; // edit order, most recent last
-  int? _auto; // field currently holding a computed value
-  bool _neg = false; // signed cards: Decrease selected
+  late final _c = List.generate(
+    widget.labels.length,
+    (_) => TextEditingController(),
+  );
+  final _order = <int>[]; // user-edited fields, most recent last
+  var _auto = <int>{}; // fields currently holding a computed value
 
   @override
   void dispose() {
@@ -80,47 +85,36 @@ class _SolverCardState extends State<SolverCard> {
     super.dispose();
   }
 
-  double? _value(int k) {
-    final v = parseNum(_c[k].text);
-    return (widget.signed && k == 1 && v != null && _neg) ? -v : v;
-  }
-
   void _changed(int i) {
     _order
       ..remove(i)
       ..add(i);
-    if (_auto == i) _auto = null;
-    final v = [for (var k = 0; k < 3; k++) _value(k)];
-    final inputs = [
-      for (var k = 0; k < 3; k++)
-        if (k != _auto && v[k] != null) k,
-    ];
-    int? target;
+    _auto.remove(i);
+    final v = [for (final c in _c) parseNum(c.text)];
+    // Inputs: the two latest edited fields holding a number; a typed anchor stays.
+    final latest = _order.reversed.where((k) => v[k] != null).toList();
+    if (latest.remove(widget.anchor)) latest.insert(0, widget.anchor!);
+    final inputs = latest.take(2).toSet();
     if (inputs.length < 2) {
-      if (_auto != null) {
-        _c[_auto!].clear(); // an input was cleared: drop stale result
+      for (final k in _auto) {
+        _c[k].clear(); // an input was cleared: drop stale results
       }
-      target = null;
-    } else if (_auto != null) {
-      target = _auto;
-    } else if (inputs.length == 2) {
-      target = [0, 1, 2].firstWhere((k) => !inputs.contains(k));
-    } else {
-      target = _order.firstWhere((k) => k != i, orElse: () => (i + 1) % 3);
+      _order.removeWhere(_auto.contains);
+      setState(() => _auto = {});
+      return;
     }
-    if (target != null) {
-      final args = [for (var k = 0; k < 3; k++) k == target ? null : v[k]];
-      final r = widget.solve(args[0], args[1], args[2]);
-      if (r == null) {
-        _c[target].text = '—';
-      } else if (widget.signed && target == 1) {
-        _neg = r[1] < 0;
-        _c[1].text = fmt(context, r[1].abs());
-      } else {
-        _c[target].text = fmt(context, r[target]);
-      }
+    final targets = {
+      for (var k = 0; k < _c.length; k++)
+        if (!inputs.contains(k)) k,
+    };
+    final r = widget.solve([
+      for (var k = 0; k < _c.length; k++) inputs.contains(k) ? v[k] : null,
+    ]);
+    for (final k in targets) {
+      _c[k].text = r == null ? '—' : fmt(context, r[k]);
     }
-    setState(() => _auto = target);
+    _order.removeWhere(targets.contains);
+    setState(() => _auto = targets);
   }
 
   void _clear() {
@@ -128,8 +122,7 @@ class _SolverCardState extends State<SolverCard> {
       c.clear();
     }
     setState(() {
-      _auto = null;
-      _neg = false;
+      _auto = {};
       _order.clear();
     });
   }
@@ -137,27 +130,45 @@ class _SolverCardState extends State<SolverCard> {
   Widget _field(int i) {
     final l = AppLocalizations.of(context);
     final s = Theme.of(context).colorScheme;
-    final computed = _auto == i;
-    return SizedBox(
-      width: 132,
-      child: TextField(
-        controller: _c[i],
-        onChanged: (_) => _changed(i),
-        keyboardType: TextInputType.numberWithOptions(
-          decimal: true,
-          signed: !(widget.signed && i == 1),
-        ),
-        decoration: InputDecoration(
-          labelText: widget.labels[i],
-          filled: computed,
-          fillColor: s.tertiaryContainer.withValues(alpha: 0.6),
-          prefixIcon: computed
-              ? Tooltip(
-                  message: l.calculated,
-                  child: Icon(Icons.drag_handle, color: amberInk(s)),
-                )
-              : null,
-        ),
+    final computed = _auto.contains(i);
+    final currency = i == widget.money
+        ? NumberFormat.simpleCurrency(
+            locale: Localizations.localeOf(context).toString(),
+          ).currencySymbol
+        : null;
+    return TextField(
+      controller: _c[i],
+      onChanged: (_) => _changed(i),
+      inputFormatters: [decimalFormatter(context)],
+      keyboardType: const TextInputType.numberWithOptions(
+        decimal: true,
+        signed: true,
+      ),
+      decoration: InputDecoration(
+        labelText: widget.labels[i],
+        filled: computed,
+        fillColor: s.tertiaryContainer.withValues(alpha: 0.6),
+        // Not prefixIcon: its width is taken from the floating label too.
+        prefix: computed || currency != null
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (computed)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Tooltip(
+                        message: l.calculated,
+                        child: Icon(
+                          Icons.drag_handle,
+                          size: 18,
+                          color: amberInk(s),
+                        ),
+                      ),
+                    ),
+                  if (currency != null) Text('$currency '),
+                ],
+              )
+            : null,
       ),
     );
   }
@@ -165,34 +176,11 @@ class _SolverCardState extends State<SolverCard> {
   Widget _word(String t) =>
       Text(t, style: Theme.of(context).textTheme.titleMedium);
 
-  // A connector word and its field wrap together, so "= result" never splits.
-  Widget _pair(String word, int field) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [_word(word), const SizedBox(width: 12), _field(field)],
-  );
-
-  Widget _toggle() {
-    final l = AppLocalizations.of(context);
-    return SegmentedButton<bool>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(value: false, label: Text(l.increase)),
-        ButtonSegment(value: true, label: Text(l.decrease)),
-      ],
-      selected: {_neg},
-      // Read-only while the percent is the computed field: it would just snap back.
-      onSelectionChanged: _auto == 1
-          ? null
-          : (v) {
-              _neg = v.first;
-              _changed(1);
-            },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -215,20 +203,62 @@ class _SolverCardState extends State<SolverCard> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 16,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Text(
+              l.fillTwoHint,
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _field(0),
-                if (widget.connectors[0] != null)
-                  _pair(widget.connectors[0]!, 1)
-                else ...[
-                  _toggle(),
-                  _field(1),
-                ],
-                _pair(widget.connectors[1]!, 2),
+                // Top padding matches the group's, so price and % line up.
+                Expanded(
+                  flex: 2, // the group needs more room: labels, R$ and decimals
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 9),
+                    child: _field(0),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 23, 8, 0),
+                  child: _word('−'),
+                ),
+                // The two ways to state the same discount.
+                Expanded(
+                  flex: 3,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _field(1),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            l.orWord,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: muted),
+                          ),
+                        ),
+                        _field(2),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                _word('='),
+                const SizedBox(width: 8),
+                Expanded(child: _field(3)),
               ],
             ),
           ],

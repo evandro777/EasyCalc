@@ -5,7 +5,7 @@ import 'amber.dart';
 import 'app_menu.dart';
 import 'l10n/app_localizations.dart';
 import 'logic.dart';
-import 'percent_page.dart' show fmt;
+import 'percent_page.dart' show decimalFormatter, fmt;
 
 class UnitPricePage extends StatefulWidget {
   const UnitPricePage({super.key});
@@ -31,6 +31,27 @@ class _UnitPricePageState extends State<UnitPricePage> {
   }
 
   String _letter(int i) => String.fromCharCode(65 + i % 26);
+
+  final _addKey = GlobalKey();
+
+  void _addRow() {
+    // autofocus is ignored while another field still holds the focus.
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _rows.add((TextEditingController(), TextEditingController()));
+      _autofocusRow = _rows.length - 1;
+    });
+    // The new card pushes the button down; scroll so it can be pressed again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _addKey.currentContext;
+      if (c != null) {
+        Scrollable.ensureVisible(
+          c,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
+    });
+  }
 
   void _clearAll() => setState(() {
     while (_rows.length > 2) {
@@ -67,27 +88,8 @@ class _UnitPricePageState extends State<UnitPricePage> {
       children: [
         Row(
           children: [
-            // Wrap: on a narrow screen or with a big font the buttons drop to a second line.
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => setState(() {
-                      _rows.add((
-                        TextEditingController(),
-                        TextEditingController(),
-                      ));
-                      _autofocusRow = _rows.length - 1;
-                    }),
-                    icon: const Icon(Icons.add),
-                    label: Text(l.addItem),
-                  ),
-                  TextButton(onPressed: _clearAll, child: Text(l.clearAll)),
-                ],
-              ),
-            ),
+            TextButton(onPressed: _clearAll, child: Text(l.clearAll)),
+            const Spacer(),
             const AppMenu(),
           ],
         ),
@@ -123,6 +125,7 @@ class _UnitPricePageState extends State<UnitPricePage> {
                           controller: _rows[i].$1,
                           autofocus: i == _autofocusRow,
                           keyboardType: kb,
+                          inputFormatters: [decimalFormatter(context)],
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             labelText: l.price,
@@ -135,6 +138,7 @@ class _UnitPricePageState extends State<UnitPricePage> {
                         child: TextField(
                           controller: _rows[i].$2,
                           keyboardType: kb,
+                          inputFormatters: [decimalFormatter(context)],
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(labelText: l.quantity),
                         ),
@@ -201,6 +205,15 @@ class _UnitPricePageState extends State<UnitPricePage> {
               ),
             ),
           ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilledButton.tonalIcon(
+            key: _addKey,
+            onPressed: _addRow,
+            icon: const Icon(Icons.add),
+            label: Text(l.addItem),
+          ),
+        ),
       ],
     );
   }

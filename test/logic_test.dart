@@ -61,14 +61,17 @@ void main() {
   });
 
   test('percent', () {
-    expect(solvePercentOf(15, 200, null), [15, 200, 30]);
-    expect(solvePercentOf(null, 200, 30), [15, 200, 30]);
-    expect(solvePercentOf(15, null, 30), [15, 200, 30]);
-    expect(solvePercentOf(null, 0, 30), isNull);
-    expect(solveChange(200, 15, null)![2], closeTo(230, 1e-9));
-    expect(solveChange(200, null, 230)![1], closeTo(15, 1e-9));
-    expect(solveChange(null, 15, 230)![0], closeTo(200, 1e-9));
-    expect(solveChange(0, null, 5), isNull);
-    expect(solveChange(null, -100, 5), isNull);
+    const all = <double>[200, 25, 50, 150]; // price, %, amount, final
+    for (var i = 0; i < 4; i++) {
+      for (var j = i + 1; j < 4; j++) {
+        final r = solveDiscount([
+          for (var k = 0; k < 4; k++) k == i || k == j ? all[k] : null,
+        ]);
+        expect(r, all, reason: 'from fields $i and $j');
+      }
+    }
+    expect(solveDiscount([0, null, null, 0]), isNull); // % of a zero price
+    expect(solveDiscount([null, 0, 5, null]), isNull);
+    expect(solveDiscount([null, 100, null, 5]), isNull);
   });
 }

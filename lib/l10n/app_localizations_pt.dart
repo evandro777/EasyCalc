@@ -19,7 +19,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get tabUnitPrice => 'Preço unitário';
 
   @override
-  String get tabPercent => 'Porcentagem';
+  String get tabPercent => 'Desconto';
 
   @override
   String get error => 'Erro';
@@ -103,35 +103,20 @@ class AppLocalizationsPt extends AppLocalizations {
   String get calculated => 'Calculado';
 
   @override
-  String get ofWord => 'de';
+  String get orWord => 'ou';
 
   @override
-  String get percentOfTitle => 'Porcentagem de um valor';
+  String get discountTitle => 'Desconto';
 
   @override
-  String get percent => 'Taxa (%)';
+  String get fillTwoHint => 'Preencha dois campos quaisquer.';
 
   @override
-  String get ofValue => 'De valor';
+  String get discount => 'Percentual (%)';
 
   @override
-  String get result => 'Resultado';
+  String get discountAmount => 'Valor';
 
   @override
-  String get changeTitle => 'Aumento / desconto';
-
-  @override
-  String get from => 'De';
-
-  @override
-  String get changePercent => 'Variação (%)';
-
-  @override
-  String get to => 'Para';
-
-  @override
-  String get increase => 'Aumento';
-
-  @override
-  String get decrease => 'Desconto';
+  String get finalPrice => 'Preço final';
 }

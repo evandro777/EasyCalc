@@ -136,28 +136,28 @@ class _Parser {
   );
 }
 
-/// Solves X% of Y = R given any two of [x, y, r] (the null one). Null if undefined.
-/// Returns the full triple [x, y, r].
-List<double>? solvePercentOf(double? x, double? y, double? r) {
-  if (x == null && y != null && r != null) {
-    return y == 0 ? null : [r / y * 100, y, r];
-  }
-  if (y == null && x != null && r != null) {
-    return x == 0 ? null : [x, r / x * 100, r];
-  }
-  if (r == null && x != null && y != null) return [x, y, x / 100 * y];
-  return null;
-}
-
-/// Solves B = A * (1 + p/100) given any two of [a, p, b] (the null one).
-/// p is signed (negative = decrease). Returns [a, p, b] or null if undefined.
-List<double>? solveChange(double? a, double? p, double? b) {
-  if (b == null && a != null && p != null) return [a, p, a * (1 + p / 100)];
-  if (p == null && a != null && b != null) {
-    return a == 0 ? null : [a, (b / a - 1) * 100, b];
-  }
-  if (a == null && p != null && b != null) {
-    return p == -100 ? null : [b / (1 + p / 100), p, b];
-  }
-  return null;
+/// Solves a discount given any two of [price, percent, amount, final].
+/// Returns all four, or null if undefined.
+List<double>? solveDiscount(List<double?> v) {
+  final [price, pct, amt, end] = v;
+  final p =
+      price ??
+      (end != null && amt != null
+          ? end + amt
+          : end != null && pct != null
+          ? end / (1 - pct / 100)
+          : amt != null && pct != null
+          ? amt / (pct / 100)
+          : null);
+  if (p == null || !p.isFinite) return null;
+  final a =
+      amt ??
+      (end != null
+          ? p - end
+          : pct != null
+          ? p * pct / 100
+          : null);
+  if (a == null) return null;
+  final r = pct ?? a / p * 100;
+  return r.isFinite ? [p, r, a, end ?? p - a] : null;
 }
