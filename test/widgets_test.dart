@@ -45,9 +45,26 @@ void main() {
       await ctrlTab(shift: true);
       expect(tab(), expected);
     }
-    // The hidden calculator must not keep the keyboard focus.
+    // Each tab focuses its first field; the hidden calculator loses focus.
+    bool firstFocused(Type page) => t
+        .widget<EditableText>(
+          find
+              .descendant(
+                of: find.byType(page),
+                matching: find.byType(EditableText),
+              )
+              .first,
+        )
+        .focusNode
+        .hasFocus;
     await ctrlTab();
     expect(calcFocused(), isFalse);
+    expect(firstFocused(UnitPricePage), isTrue);
+    await ctrlTab();
+    expect(firstFocused(PercentPage), isTrue);
+    await t.tap(find.byType(NavigationDestination).first);
+    await t.pumpAndSettle();
+    expect(calcFocused(), isTrue);
   });
 
   testWidgets('typing in the last row appends one and keeps focus', (t) async {

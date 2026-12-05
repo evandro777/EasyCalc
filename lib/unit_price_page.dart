@@ -8,7 +8,9 @@ import 'logic.dart';
 import 'percent_page.dart' show decimalFormatter, fmt;
 
 class UnitPricePage extends StatefulWidget {
-  const UnitPricePage({super.key});
+  const UnitPricePage({super.key, this.focusNode});
+
+  final FocusNode? focusNode; // first price field
 
   @override
   State<UnitPricePage> createState() => _UnitPricePageState();
@@ -131,6 +133,7 @@ class _UnitPricePageState extends State<UnitPricePage> {
                         Expanded(
                           child: TextField(
                             controller: _rows[i].$1,
+                            focusNode: i == 0 ? widget.focusNode : null,
                             autofocus: i == _autofocusRow,
                             keyboardType: kb,
                             inputFormatters: [decimalFormatter(context)],

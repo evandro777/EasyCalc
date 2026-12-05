@@ -11,7 +11,9 @@ import 'percent_page.dart' show fmt;
 enum _Kind { digit, op, clear, equals }
 
 class CalculatorPage extends StatefulWidget {
-  const CalculatorPage({super.key});
+  const CalculatorPage({super.key, this.focusNode});
+
+  final FocusNode? focusNode; // owned by the caller when given
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -19,7 +21,7 @@ class CalculatorPage extends StatefulWidget {
 
 class _CalculatorPageState extends State<CalculatorPage> {
   final _c = TextEditingController();
-  final _focus = FocusNode();
+  late final _focus = widget.focusNode ?? FocusNode();
   final _history = <(String, String)>[]; // (expression, result), newest first
   bool _showError = false;
   String _last = '';
@@ -63,7 +65,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   void dispose() {
     _c.dispose();
-    _focus.dispose();
+    if (widget.focusNode == null) _focus.dispose();
     super.dispose();
   }
 

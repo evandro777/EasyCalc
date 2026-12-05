@@ -25,7 +25,9 @@ TextInputFormatter decimalFormatter(BuildContext context) {
 }
 
 class PercentPage extends StatelessWidget {
-  const PercentPage({super.key});
+  const PercentPage({super.key, this.focusNode});
+
+  final FocusNode? focusNode; // first field
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +42,7 @@ class PercentPage extends StatelessWidget {
           solve: solveDiscount,
           money: 2,
           anchor: 0,
+          focusNode: focusNode,
         ),
       ],
     );
@@ -55,7 +58,10 @@ class SolverCard extends StatefulWidget {
     required this.solve,
     this.money,
     this.anchor,
+    this.focusNode,
   });
+
+  final FocusNode? focusNode; // for field 0
 
   final String title;
   final List<String> labels;
@@ -138,6 +144,7 @@ class _SolverCardState extends State<SolverCard> {
         : null;
     return TextField(
       controller: _c[i],
+      focusNode: i == 0 ? widget.focusNode : null,
       onChanged: (_) => _changed(i),
       inputFormatters: [decimalFormatter(context)],
       keyboardType: const TextInputType.numberWithOptions(

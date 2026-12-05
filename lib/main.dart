@@ -84,6 +84,16 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   int _tab = 0;
+  final _firstFields = List.generate(3, (_) => FocusNode());
+
+  void _show(int i) {
+    if (i == _tab) return; // re-tapping the current tab keeps the focus
+    setState(() => _tab = i);
+    // After the frame: a hidden page cannot take the focus.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _firstFields[_tab].requestFocus();
+    });
+  }
 
   @override
   void initState() {
@@ -95,6 +105,9 @@ class _HomeState extends State<Home> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    for (final f in _firstFields) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -106,7 +119,7 @@ class _HomeState extends State<Home> {
         !(ModalRoute.of(context)?.isCurrent ?? true)) {
       return false;
     }
-    setState(() => _tab = (_tab + (keys.isShiftPressed ? 2 : 1)) % 3);
+    _show((_tab + (keys.isShiftPressed ? 2 : 1)) % 3);
     return true;
   }
 
@@ -120,10 +133,10 @@ class _HomeState extends State<Home> {
             constraints: const BoxConstraints(maxWidth: 520),
             child: IndexedStack(
               index: _tab,
-              children: const [
-                CalculatorPage(),
-                UnitPricePage(),
-                PercentPage(),
+              children: [
+                CalculatorPage(focusNode: _firstFields[0]),
+                UnitPricePage(focusNode: _firstFields[1]),
+                PercentPage(focusNode: _firstFields[2]),
               ],
             ),
           ),
@@ -131,7 +144,7 @@ class _HomeState extends State<Home> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: _show,
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.calculate_outlined),
