@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -16,15 +19,37 @@ class NumberStyleScope extends InheritedNotifier<ValueNotifier<NumberStyle>> {
 /// The decimal separator, and the thousands one (null = grouping off).
 typedef Seps = ({String dec, String? group});
 
+/// The locale that formats numbers, which can differ from the UI language
+/// (Linux "Region" setting). Replaced in tests.
+String? Function() numberLocale = () => Platform.isLinux
+    ? localeFromEnv(Platform.environment)
+    : PlatformDispatcher.instance.locale.toString();
+
+/// POSIX precedence; "pt_BR.UTF-8@x" becomes "pt_BR".
+String? localeFromEnv(Map<String, String> env) {
+  for (final key in const ['LC_ALL', 'LC_NUMERIC', 'LANG']) {
+    final value = env[key];
+    if (value != null && value.isNotEmpty) {
+      return value.split(RegExp('[.@]'))[0];
+    }
+  }
+  return null;
+}
+
 Seps seps(BuildContext context) {
   context.dependOnInheritedWidgetOfExactType<NumberStyleScope>();
   final style = numberStyle.value;
-  final dec =
-      style.dec ??
-      NumberFormat(
-        '0.#',
-        Localizations.localeOf(context).toString(),
-      ).format(0.5)[1];
+  var dec = style.dec;
+  if (dec == null) {
+    // Unknown locales ("C") fall back to the UI language.
+    final locale = Intl.verifiedLocale(
+      numberLocale() ?? '', // null would mean intl's default, en_US
+      NumberFormat.localeExists,
+      onFailure: (_) => Localizations.localeOf(context).toString(),
+    );
+    // Only '.' and ',' can be typed and parsed.
+    dec = NumberFormat('0.#', locale).format(0.5).contains(',') ? ',' : '.';
+  }
   return (dec: dec, group: style.group ? (dec == ',' ? '.' : ',') : null);
 }
 

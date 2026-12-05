@@ -17,6 +17,18 @@ Widget app(Widget page) => MaterialApp(
 );
 
 void main() {
+  // Don't depend on the host's region; the app locale decides.
+  numberLocale = () => null;
+
+  test('the number locale follows POSIX precedence', () {
+    expect(
+      localeFromEnv({'LANG': 'en_US.UTF-8', 'LC_NUMERIC': 'pt_BR.UTF-8'}),
+      'pt_BR',
+    );
+    expect(localeFromEnv({'LC_ALL': '', 'LANG': 'de_DE@euro'}), 'de_DE');
+    expect(localeFromEnv({}), isNull);
+  });
+
   testWidgets('Ctrl+Tab and Ctrl+Shift+Tab cycle the tabs', (t) async {
     await t.pumpWidget(const EasyCalcApp());
     await t.pumpAndSettle();
