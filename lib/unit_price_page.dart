@@ -32,8 +32,6 @@ class _UnitPricePageState extends State<UnitPricePage> {
 
   String _letter(int i) => String.fromCharCode(65 + i % 26);
 
-  final _addKey = GlobalKey();
-
   void _addRow() {
     // autofocus is ignored while another field still holds the focus.
     FocusManager.instance.primaryFocus?.unfocus();
@@ -41,17 +39,15 @@ class _UnitPricePageState extends State<UnitPricePage> {
       _rows.add((TextEditingController(), TextEditingController()));
       _autofocusRow = _rows.length - 1;
     });
-    // The new card pushes the button down; scroll so it can be pressed again.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _addKey.currentContext;
-      if (c != null) {
-        Scrollable.ensureVisible(
-          c,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        );
-      }
-    });
   }
+
+  // Typing in the last row appends a blank one, without moving the focus.
+  void _onTyped(int i, String v) => setState(() {
+    if (i == _rows.length - 1 && v.isNotEmpty) {
+      _rows.add((TextEditingController(), TextEditingController()));
+      _autofocusRow = null;
+    }
+  });
 
   void _clearAll() => setState(() {
     while (_rows.length > 2) {
@@ -83,138 +79,146 @@ class _UnitPricePageState extends State<UnitPricePage> {
     const kb = TextInputType.numberWithOptions(decimal: true);
     const tabular = [FontFeature.tabularFigures()];
 
-    return ListView(
+    // Not a ListView: an off-screen new row must be built to take the focus.
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      children: [
-        Row(
-          children: [
-            TextButton(onPressed: _clearAll, child: Text(l.clearAll)),
-            const Spacer(),
-            const AppMenu(),
-          ],
-        ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < _rows.length; i++)
-          Card(
-            key: ObjectKey(_rows[i].$1),
-            margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: res.best.contains(i)
-                  ? BorderSide(color: amberInk(s), width: 2)
-                  : BorderSide.none,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              TextButton(onPressed: _clearAll, child: Text(l.clearAll)),
+              const Spacer(),
+              const AppMenu(),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonalIcon(
+              onPressed: _addRow,
+              icon: const Icon(Icons.add),
+              label: Text(l.addItem),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 14,
-                        backgroundColor: s.secondaryContainer,
-                        foregroundColor: s.onSecondaryContainer,
-                        child: Text(
-                          _letter(i),
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: _rows[i].$1,
-                          autofocus: i == _autofocusRow,
-                          keyboardType: kb,
-                          inputFormatters: [decimalFormatter(context)],
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            labelText: l.price,
-                            prefixText: '$currency ',
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < _rows.length; i++)
+            Card(
+              key: ObjectKey(_rows[i].$1),
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: res.best.contains(i)
+                    ? BorderSide(color: amberInk(s), width: 2)
+                    : BorderSide.none,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor: s.secondaryContainer,
+                          foregroundColor: s.onSecondaryContainer,
+                          child: Text(
+                            _letter(i),
+                            style: theme.textTheme.labelLarge,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _rows[i].$2,
-                          keyboardType: kb,
-                          inputFormatters: [decimalFormatter(context)],
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(labelText: l.quantity),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: _rows[i].$1,
+                            autofocus: i == _autofocusRow,
+                            keyboardType: kb,
+                            inputFormatters: [decimalFormatter(context)],
+                            onChanged: (v) => _onTyped(i, v),
+                            decoration: InputDecoration(
+                              labelText: l.price,
+                              prefixText: '$currency ',
+                            ),
+                          ),
                         ),
-                      ),
-                      if (_rows.length > 2)
-                        IconButton(
-                          tooltip: l.removeRow,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => setState(() {
-                            final (p, q) = _rows.removeAt(i);
-                            p.dispose();
-                            q.dispose();
-                          }),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _rows[i].$2,
+                            keyboardType: kb,
+                            inputFormatters: [decimalFormatter(context)],
+                            onChanged: (v) => _onTyped(i, v),
+                            decoration: InputDecoration(labelText: l.quantity),
+                          ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      if (res.best.contains(i)) ...[
-                        Icon(Icons.star_rounded, size: 18, color: amberInk(s)),
-                        const SizedBox(width: 4),
-                        Text(
-                          l.bestPrice,
-                          style: theme.textTheme.labelLarge?.copyWith(
+                        if (_rows.length > 2)
+                          IconButton(
+                            tooltip: l.removeRow,
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(() {
+                              final (p, q) = _rows.removeAt(i);
+                              p.dispose();
+                              q.dispose();
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        if (res.best.contains(i)) ...[
+                          Icon(
+                            Icons.star_rounded,
+                            size: 18,
                             color: amberInk(s),
                           ),
-                        ),
-                      ] else if (res.units[i] != null &&
-                          bestUnit != null &&
-                          bestUnit > 0)
-                        Text(
-                          l.vsBest(
-                            fmt(
-                              context,
-                              (res.units[i]! / bestUnit - 1) * 100,
-                              digits: 1,
+                          const SizedBox(width: 4),
+                          Text(
+                            l.bestPrice,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: amberInk(s),
                             ),
-                            _letter(bestIdx!),
                           ),
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                        ] else if (res.units[i] != null &&
+                            bestUnit != null &&
+                            bestUnit > 0)
+                          Text(
+                            l.vsBest(
+                              fmt(
+                                context,
+                                (res.units[i]! / bestUnit - 1) * 100,
+                                digits: 1,
+                              ),
+                              _letter(bestIdx!),
+                            ),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: s.onSurfaceVariant,
+                            ),
+                          ),
+                        const Spacer(),
+                        Text(
+                          l.unitPrice,
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: s.onSurfaceVariant,
                           ),
                         ),
-                      const Spacer(),
-                      Text(
-                        l.unitPrice,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: s.onSurfaceVariant,
+                        const SizedBox(width: 8),
+                        Text(
+                          res.units[i] == null
+                              ? '—'
+                              : fmt(context, res.units[i]!, digits: 4),
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontFeatures: tabular,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        res.units[i] == null
-                            ? '—'
-                            : fmt(context, res.units[i]!, digits: 4),
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontFeatures: tabular,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: FilledButton.tonalIcon(
-            key: _addKey,
-            onPressed: _addRow,
-            icon: const Icon(Icons.add),
-            label: Text(l.addItem),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -50,7 +50,26 @@ void main() {
     expect(calcFocused(), isFalse);
   });
 
-  testWidgets('Add item sits below the cards, stays in view, focuses new row', (
+  testWidgets('typing in the last row appends one and keeps focus', (t) async {
+    await t.pumpWidget(app(const UnitPricePage()));
+    final price = find.widgetWithText(TextField, 'Price');
+    await t.enterText(price.at(1), '5');
+    await t.pump();
+    expect(price, findsNWidgets(3));
+    final typed = find.descendant(
+      of: price.at(1),
+      matching: find.byType(EditableText),
+    );
+    expect(t.widget<EditableText>(typed).focusNode.hasFocus, isTrue);
+    await t.enterText(price.at(1), '55');
+    await t.pump();
+    expect(price, findsNWidgets(3));
+    await t.tap(find.text('Clear all'));
+    await t.pump();
+    expect(price, findsNWidgets(2));
+  });
+
+  testWidgets('Add item sits above the cards and focuses the new row', (
     t,
   ) async {
     t.view.physicalSize = const Size(400, 500);
@@ -58,10 +77,19 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(app(const UnitPricePage()));
     final add = find.text('Add item');
-    await t.ensureVisible(add);
-    await t.pumpAndSettle();
-    for (var n = 3; n <= 6; n++) {
-      await t.tap(add); // fails if the button scrolled out of view
+    expect(
+      t.getBottomLeft(add).dy,
+      lessThan(t.getTopLeft(find.widgetWithText(TextField, 'Price').first).dy),
+    );
+    for (var n = 3; n <= 10; n++) {
+      // The header scrolls away with the list; bring it back to tap again.
+      await t.scrollUntilVisible(
+        add,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+      await t.tap(add);
       await t.pumpAndSettle();
       final price = find.widgetWithText(TextField, 'Price').last;
       expect(
@@ -74,8 +102,7 @@ void main() {
         isTrue,
         reason: 'row $n',
       );
-      expect(t.getRect(add).bottom, lessThanOrEqualTo(500));
-      expect(t.getTopLeft(add).dy, greaterThan(t.getBottomLeft(price).dy));
+      expect(t.getRect(price).bottom, lessThanOrEqualTo(500));
     }
   });
 
