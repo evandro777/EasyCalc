@@ -1,3 +1,4 @@
+import 'package:easycalc/app_menu.dart';
 import 'package:easycalc/calculator_page.dart';
 import 'package:easycalc/l10n/app_localizations.dart';
 import 'package:easycalc/main.dart';
@@ -6,6 +7,7 @@ import 'package:easycalc/unit_price_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Widget app(Widget page) => MaterialApp(
   locale: const Locale('en'),
@@ -136,6 +138,80 @@ void main() {
     }
   });
 
+  group('Number format', () {
+    tearDown(() => numberStyle.value = (dec: null, group: false));
+
+    TextEditingController ctl(WidgetTester t, [int i = 0]) =>
+        t.widget<TextField>(find.byType(TextField).at(i)).controller!;
+
+    testWidgets('grouped results keep their value when reused', (t) async {
+      numberStyle.value = (dec: ',', group: true);
+      await t.pumpWidget(app(const CalculatorPage()));
+      Future<void> press(String keys) async {
+        for (final k in keys.split('')) {
+          await t.tap(find.widgetWithText(FilledButton, k));
+          await t.pump();
+        }
+      }
+
+      await press('1234,5×2=');
+      expect(ctl(t).text, '2.469');
+      await press('+1');
+      expect(ctl(t).text, '2469+1');
+      await press('=');
+      expect(ctl(t).text, '2.470');
+
+      // A typed dot is a decimal mark, not a thousands separator.
+      await t.enterText(find.byType(TextField), '1.5');
+      expect(ctl(t).text, '1,5');
+    });
+
+    testWidgets('the menu changes and saves the preference', (t) async {
+      SharedPreferences.setMockInitialValues({
+        'decimalSep': ',',
+        'grouping': true,
+      });
+      await loadLocale();
+      expect(numberStyle.value, (dec: ',', group: true));
+      await t.pumpWidget(app(const CalculatorPage()));
+      Future<void> pick(String label) async {
+        await t.tap(find.byIcon(Icons.menu));
+        await t.pumpAndSettle();
+        // The row, not its text: the text itself ignores pointers.
+        await t.tap(find.widgetWithText(CheckedPopupMenuItem<String>, label));
+        await t.pumpAndSettle();
+      }
+
+      await pick('Thousands separator');
+      await pick('Dot: 1.5');
+      final p = await SharedPreferences.getInstance();
+      expect(p.getString('decimalSep'), '.');
+      expect(p.getBool('grouping'), isFalse);
+      expect(numberStyle.value, (dec: '.', group: false));
+    });
+
+    testWidgets('solved fields are grouped and still parse', (t) async {
+      numberStyle.value = (dec: ',', group: true);
+      await t.pumpWidget(app(const PercentPage()));
+      await t.enterText(find.byType(TextField).at(0), '2000');
+      await t.enterText(find.byType(TextField).at(1), '10');
+      expect(ctl(t, 3).text, '1.800');
+      await t.enterText(find.byType(TextField).at(3), '1.500');
+      expect(ctl(t, 3).text, '1500');
+      expect(ctl(t, 2).text, '500');
+    });
+
+    testWidgets('changing the preference converts typed text', (t) async {
+      await t.pumpWidget(const EasyCalcApp());
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).first, '1234.5');
+      numberStyle.value = (dec: ',', group: true);
+      await t.pumpAndSettle();
+      expect(ctl(t).text, '1234,5');
+      expect(find.text('= 1.234,5'), findsOneWidget);
+    });
+  });
+
   group('Percentage cards', () {
     Finder field(int i) => find.byType(TextField).at(i);
     String text(WidgetTester t, int i) =>
@@ -235,6 +311,20 @@ void main() {
         await press(t, k);
       }
       expect(ctl(t).text, '0');
+    });
+
+    testWidgets('inline history: tap restores, long-press reuses', (t) async {
+      await t.pumpWidget(app(const CalculatorPage()));
+      for (final k in ['1', '2', '×', '3', '=']) {
+        await press(t, k);
+      }
+      await t.tap(find.text('12×3 = 36'));
+      await t.pump();
+      expect(ctl(t).text, '12×3');
+      await press(t, 'C');
+      await t.longPress(find.text('12×3 = 36'));
+      await t.pump();
+      expect(ctl(t).text, '36');
     });
 
     testWidgets('chained results keep full precision', (t) async {

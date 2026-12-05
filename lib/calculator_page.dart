@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'app_menu.dart';
 import 'l10n/app_localizations.dart';
 import 'logic.dart';
-import 'percent_page.dart' show fmt;
+import 'percent_page.dart';
 
 enum _Kind { digit, op, clear, equals }
 
@@ -29,7 +29,24 @@ class _CalculatorPageState extends State<CalculatorPage> {
   String _exactText = '';
   double _exactVal = 0;
 
-  double? _eval(String t) {
+  Seps? _seps;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final old = _seps, now = _seps = seps(context);
+    if (old == null || old == now) return;
+    String convert(String s) => convertSeps(s, old, now);
+    _exactText = convert(_exactText);
+    _c.text = convert(_c.text);
+    for (var i = 0; i < _history.length; i++) {
+      final (expr, result) = _history[i];
+      _history[i] = (convert(expr), convert(result));
+    }
+  }
+
+  double? _eval(String input) {
+    final t = ungroup(context, input);
     if (_exactText.isNotEmpty && t.startsWith(_exactText)) {
       final rest = t.substring(_exactText.length);
       if (!RegExp(r'^[\d.,]').hasMatch(rest)) {
@@ -69,7 +86,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     super.dispose();
   }
 
-  String _sep() => fmt(context, 0.5)[1]; // locale decimal separator
+  String _sep() => seps(context).dec;
 
   // Maps typed/pasted characters to the keypad's symbols, dropping the rest.
   String _norm(String s) => s
@@ -87,7 +104,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       .join();
 
   // Applies _norm to typing and pasting, keeping the cursor/selection in place.
-  TextEditingValue _format(TextEditingValue old, TextEditingValue v) {
+  TextEditingValue _format(TextEditingValue old, TextEditingValue input) {
+    final v = editSeparators(seps(context), old, input);
     int off(int o) =>
         _norm(v.text.substring(0, o.clamp(0, v.text.length))).length;
     final sel = v.selection;
@@ -107,9 +125,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final sel = _c.selection;
     final a = sel.isValid ? sel.start : t.length;
     final b = sel.isValid ? sel.end : t.length;
-    _c.value = TextEditingValue(
-      text: t.replaceRange(a, b, s),
-      selection: TextSelection.collapsed(offset: a + s.length),
+    _c.value = _format(
+      _c.value,
+      TextEditingValue(
+        text: t.replaceRange(a, b, s),
+        selection: TextSelection.collapsed(offset: a + s.length),
+      ),
     );
   }
 
@@ -122,9 +143,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
       if (a == 0) return;
       a--;
     }
-    _c.value = TextEditingValue(
-      text: t.replaceRange(a, b, ''),
-      selection: TextSelection.collapsed(offset: a),
+    _c.value = _format(
+      _c.value,
+      TextEditingValue(
+        text: t.replaceRange(a, b, ''),
+        selection: TextSelection.collapsed(offset: a),
+      ),
     );
   }
 
@@ -153,14 +177,28 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
     final result = fmt(context, v, digits: 10).replaceAll('-', '−');
     if (result != expr) {
+      _history.remove((expr, result)); // re-running moves it to the top
       _history.insert(0, (expr, result));
       if (_history.length > 100) _history.removeLast();
     }
-    _exactText = result;
+    _exactText = ungroup(context, result);
     _exactVal = v;
     _c.value = TextEditingValue(
       text: result,
       selection: TextSelection.collapsed(offset: result.length),
+    );
+  }
+
+  // Tap rolls back to the expression; long-press reuses the result.
+  // shortcut: a restored expression uses the rounded text of a chained result;
+  // store the exact value per entry if that drift matters.
+  void _pick((String, String) entry, {required bool expr}) {
+    _focus.requestFocus();
+    final (expression, result) = entry;
+    if (!expr) return _insert(result);
+    _c.value = TextEditingValue(
+      text: expression,
+      selection: TextSelection.collapsed(offset: expression.length),
     );
   }
 
@@ -189,20 +227,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             subtitle: Text(expr),
                             onTap: () {
                               Navigator.pop(ctx);
-                              _focus.requestFocus();
-                              _insert(result);
+                              _pick((expr, result), expr: true);
                             },
                             onLongPress: () {
                               Navigator.pop(ctx);
-                              _focus.requestFocus();
-                              _insert(expr);
+                              _pick((expr, result), expr: false);
                             },
                           ),
                       ],
                     ),
                   ),
                   TextButton(
-                    onPressed: () => setSheet(_history.clear),
+                    onPressed: () => setSheet(() => setState(_history.clear)),
                     child: Text(l.clearHistory),
                   ),
                 ],
@@ -286,6 +322,31 @@ class _CalculatorPageState extends State<CalculatorPage> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      Expanded(
+                        child: ExcludeFocus(
+                          child: ListView.builder(
+                            reverse: true, // newest sits right above the input
+                            itemCount: _history.length,
+                            itemBuilder: (_, i) {
+                              final (expr, result) = _history[i];
+                              return ListTile(
+                                dense: true,
+                                title: Text(
+                                  '$expr = $result',
+                                  textAlign: TextAlign.right,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontFeatures: _tabular,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                onTap: () => _pick(_history[i], expr: true),
+                                onLongPress: () =>
+                                    _pick(_history[i], expr: false),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         child: Row(

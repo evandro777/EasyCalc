@@ -69,6 +69,7 @@ class EasyCalcApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (_, child) => NumberStyleScope(child: child!),
         home: const Home(),
       ),
     );

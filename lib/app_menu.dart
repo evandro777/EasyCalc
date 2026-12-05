@@ -8,12 +8,36 @@ import 'l10n/app_localizations.dart';
 final localeNotifier = ValueNotifier<Locale?>(null);
 const _prefKey = 'locale';
 
+/// dec: '.' or ',', null = follow the language. group: thousands separator on.
+typedef NumberStyle = ({String? dec, bool group});
+final numberStyle = ValueNotifier<NumberStyle>((dec: null, group: false));
+const _decKey = 'decimalSep';
+const _groupKey = 'grouping';
+
 Future<void> loadLocale() async {
   try {
-    final code = (await SharedPreferences.getInstance()).getString(_prefKey);
+    final p = await SharedPreferences.getInstance();
+    final code = p.getString(_prefKey);
     if (code != null) localeNotifier.value = Locale(code);
+    final dec = p.getString(_decKey);
+    numberStyle.value = (
+      dec: dec == '.' || dec == ',' ? dec : null,
+      group: p.getBool(_groupKey) ?? false,
+    );
   } catch (_) {
-    // shortcut: a broken prefs store just means the system language is used.
+    // shortcut: a broken prefs store just means the defaults are used.
+  }
+}
+
+Future<void> _setNumberStyle(NumberStyle style) async {
+  numberStyle.value = style;
+  try {
+    final p = await SharedPreferences.getInstance();
+    final dec = style.dec;
+    dec == null ? await p.remove(_decKey) : await p.setString(_decKey, dec);
+    await p.setBool(_groupKey, style.group);
+  } catch (_) {
+    // Not saved: the choice still applies until the app closes.
   }
 }
 
@@ -27,7 +51,8 @@ Future<void> _setLocale(String? code) async {
   }
 }
 
-/// The burger menu every page shows in its top row: language and About.
+/// The burger menu every page shows in its top row: language, number format
+/// and About.
 class AppMenu extends StatelessWidget {
   const AppMenu({super.key});
 
@@ -39,10 +64,20 @@ class AppMenu extends StatelessWidget {
       tooltip: l.menu,
       icon: const Icon(Icons.menu),
       onSelected: (v) {
-        if (v == 'about') {
-          showAbout(context);
-        } else {
-          _setLocale(v == 'system' ? null : v);
+        final style = numberStyle.value;
+        switch (v) {
+          case 'about':
+            showAbout(context);
+          case 'group':
+            _setNumberStyle((dec: style.dec, group: !style.group));
+          case 'dec:system' || 'dec:.' || 'dec:,':
+            final dec = v.substring(4);
+            _setNumberStyle((
+              dec: dec == 'system' ? null : dec,
+              group: style.group,
+            ));
+          default:
+            _setLocale(v == 'system' ? null : v);
         }
       },
       itemBuilder: (_) => [
@@ -61,6 +96,23 @@ class AppMenu extends StatelessWidget {
           value: 'pt',
           checked: current == 'pt',
           child: const Text('Português'),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(enabled: false, child: Text(l.numberFormat)),
+        for (final (value, dec, label) in [
+          ('dec:system', null, l.systemDefault),
+          ('dec:.', '.', l.decimalDot),
+          ('dec:,', ',', l.decimalComma),
+        ])
+          CheckedPopupMenuItem(
+            value: value,
+            checked: numberStyle.value.dec == dec,
+            child: Text(label),
+          ),
+        CheckedPopupMenuItem(
+          value: 'group',
+          checked: numberStyle.value.group,
+          child: Text(l.thousandsSeparator),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(

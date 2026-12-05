@@ -37,6 +37,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get systemDefault => 'System default';
 
   @override
+  String get numberFormat => 'Number format';
+
+  @override
+  String get decimalDot => 'Dot: 1.5';
+
+  @override
+  String get decimalComma => 'Comma: 1,5';
+
+  @override
+  String get thousandsSeparator => 'Thousands separator';
+
+  @override
   String get close => 'Close';
 
   @override

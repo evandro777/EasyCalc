@@ -5,7 +5,7 @@ import 'amber.dart';
 import 'app_menu.dart';
 import 'l10n/app_localizations.dart';
 import 'logic.dart';
-import 'percent_page.dart' show decimalFormatter, fmt;
+import 'percent_page.dart';
 
 class UnitPricePage extends StatefulWidget {
   const UnitPricePage({super.key, this.focusNode});
@@ -22,6 +22,18 @@ class _UnitPricePageState extends State<UnitPricePage> {
       (TextEditingController(), TextEditingController()),
   ];
   int? _autofocusRow; // a freshly added row grabs focus
+  Seps? _seps;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final old = _seps, now = _seps = seps(context);
+    if (old == null || old == now) return;
+    for (final (p, q) in _rows) {
+      p.text = convertSeps(p.text, old, now);
+      q.text = convertSeps(q.text, old, now);
+    }
+  }
 
   @override
   void dispose() {
@@ -69,7 +81,11 @@ class _UnitPricePageState extends State<UnitPricePage> {
     final theme = Theme.of(context);
     final s = theme.colorScheme;
     final res = unitPrices([
-      for (final (p, q) in _rows) (parseNum(p.text), parseNum(q.text)),
+      for (final (p, q) in _rows)
+        (
+          parseNum(ungroup(context, p.text)),
+          parseNum(ungroup(context, q.text)),
+        ),
     ]);
     final bestIdx = res.best.isEmpty
         ? null

@@ -7,21 +7,106 @@ import 'app_menu.dart';
 import 'l10n/app_localizations.dart';
 import 'logic.dart';
 
+/// Rebuilds everything that formats numbers when the preference changes.
+class NumberStyleScope extends InheritedNotifier<ValueNotifier<NumberStyle>> {
+  NumberStyleScope({super.key, required super.child})
+    : super(notifier: numberStyle);
+}
+
+/// The decimal separator, and the thousands one (null = grouping off).
+typedef Seps = ({String dec, String? group});
+
+Seps seps(BuildContext context) {
+  context.dependOnInheritedWidgetOfExactType<NumberStyleScope>();
+  final style = numberStyle.value;
+  final dec =
+      style.dec ??
+      NumberFormat(
+        '0.#',
+        Localizations.localeOf(context).toString(),
+      ).format(0.5)[1];
+  return (dec: dec, group: style.group ? (dec == ',' ? '.' : ',') : null);
+}
+
 String fmt(BuildContext context, double v, {int digits = 8}) {
-  final s = NumberFormat(
-    '0.${'#' * digits}',
-    Localizations.localeOf(context).toString(),
-  ).format(v);
+  final (:dec, :group) = seps(context);
+  final s =
+      NumberFormat('${group == null ? '0' : '#,##0'}.${'#' * digits}', 'en')
+          .format(v)
+          .replaceAllMapped(RegExp('[.,]'), (m) => m[0] == '.' ? dec : group!);
   return s == '-0' ? '0' : s; // a tiny negative like -2.8e-17 rounds to "-0"
 }
 
-/// Turns a typed or pasted '.' or ',' into the locale decimal separator.
-TextInputFormatter decimalFormatter(BuildContext context) {
-  final sep = fmt(context, 0.5)[1];
-  // 1:1 character swap, so the cursor and selection stay valid.
-  return TextInputFormatter.withFunction(
-    (_, v) => v.copyWith(text: v.text.replaceAll(RegExp('[.,]'), sep)),
+/// Drops thousands separators. Only computed results contain them, because
+/// [editSeparators] removes them as soon as the user edits.
+String ungroup(BuildContext context, String s) {
+  final group = seps(context).group;
+  return group == null ? s : s.replaceAll(group, '');
+}
+
+/// Rewrites text written with the [from] separators after the preference changes.
+String convertSeps(String s, Seps from, Seps to) =>
+    (from.group == null ? s : s.replaceAll(from.group!, '')).replaceAll(
+      from.dec,
+      to.dec,
+    );
+
+/// Applies a user edit: a typed '.' or ',' becomes the decimal separator, and
+/// grouping is removed (from a pasted number too, if its groups are 3 digits).
+TextEditingValue editSeparators(
+  Seps seps,
+  TextEditingValue old,
+  TextEditingValue v,
+) {
+  if (old.text == v.text) return v;
+  final (:dec, :group) = seps;
+  final t = v.text, o = old.text;
+  // The inserted range is t[start..end]; the rest was already there.
+  final maxTail = v.selection.isValid ? t.length - v.selection.end : t.length;
+  var tail = 0;
+  while (tail < maxTail &&
+      tail < o.length &&
+      t[t.length - 1 - tail] == o[o.length - 1 - tail]) {
+    tail++;
+  }
+  var start = 0;
+  while (start < t.length - tail &&
+      start < o.length - tail &&
+      t[start] == o[start]) {
+    start++;
+  }
+  final end = t.length - tail;
+  final drop = <int>{};
+  if (group != null) {
+    final g = RegExp.escape(group);
+    for (var i = 0; i < t.length; i++) {
+      if (t[i] == group && (i < start || i >= end)) drop.add(i);
+    }
+    if (end - start > 1) {
+      final grouped = RegExp('(?<=\\d)$g(?=\\d{3}(?!\\d))');
+      for (final m in grouped.allMatches(t.substring(start, end))) {
+        drop.add(start + m.start);
+      }
+    }
+  }
+  final out = StringBuffer();
+  for (var i = 0; i < t.length; i++) {
+    if (drop.contains(i)) continue;
+    out.write(t[i] == '.' || t[i] == ',' ? dec : t[i]);
+  }
+  int off(int x) => x < 0 ? x : x - drop.where((i) => i < x).length;
+  return TextEditingValue(
+    text: out.toString(),
+    selection: v.selection.copyWith(
+      baseOffset: off(v.selection.baseOffset),
+      extentOffset: off(v.selection.extentOffset),
+    ),
   );
+}
+
+TextInputFormatter decimalFormatter(BuildContext context) {
+  final s = seps(context);
+  return TextInputFormatter.withFunction((old, v) => editSeparators(s, old, v));
 }
 
 class PercentPage extends StatelessWidget {
@@ -82,6 +167,17 @@ class _SolverCardState extends State<SolverCard> {
   );
   final _order = <int>[]; // user-edited fields, most recent last
   var _auto = <int>{}; // fields currently holding a computed value
+  Seps? _seps;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final old = _seps, now = _seps = seps(context);
+    if (old == null || old == now) return;
+    for (final c in _c) {
+      c.text = convertSeps(c.text, old, now);
+    }
+  }
 
   @override
   void dispose() {
@@ -96,7 +192,7 @@ class _SolverCardState extends State<SolverCard> {
       ..remove(i)
       ..add(i);
     _auto.remove(i);
-    final v = [for (final c in _c) parseNum(c.text)];
+    final v = [for (final c in _c) parseNum(ungroup(context, c.text))];
     // Inputs: the two latest edited fields holding a number; a typed anchor stays.
     final latest = _order.reversed.where((k) => v[k] != null).toList();
     if (latest.remove(widget.anchor)) latest.insert(0, widget.anchor!);

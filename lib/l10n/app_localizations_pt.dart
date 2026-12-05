@@ -37,6 +37,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get systemDefault => 'Padrão do sistema';
 
   @override
+  String get numberFormat => 'Formato numérico';
+
+  @override
+  String get decimalDot => 'Ponto: 1.5';
+
+  @override
+  String get decimalComma => 'Vírgula: 1,5';
+
+  @override
+  String get thousandsSeparator => 'Separador de milhar';
+
+  @override
   String get close => 'Fechar';
 
   @override
