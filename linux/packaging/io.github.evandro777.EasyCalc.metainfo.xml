@@ -27,6 +27,18 @@
     <provides><binary>easycalc</binary></provides>
     <content_rating type="oars-1.1"/>
     <releases>
+        <release version="1.2.0" date="2026-12-06">
+            <description>
+                <p>Number formatting, calculator history and UI polish.</p>
+                <ul>
+                    <li>Number format: choose the decimal separator (system, dot or comma) and the thousands separator from the menu; the choice is saved.</li>
+                    <li>The decimal separator follows your system region by default.</li>
+                    <li>Calculator: recent calculations are shown above the display. Tap one to restore its expression, long-press to insert its result.</li>
+                    <li>Undo support and safer number input.</li>
+                    <li>Shared top bar, always-visible tab labels and a clearer Discount tab.</li>
+                </ul>
+            </description>
+        </release>
         <release version="1.1.1" date="2026-11-28">
             <description>
                 <p>Fix &amp; Improvements.</p>

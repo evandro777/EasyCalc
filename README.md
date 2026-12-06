@@ -2,7 +2,8 @@
 
 A small calculator for Android and Linux (AppImage, Flatpak), in English and Brazilian Portuguese.
 
-- **Calculator:** keypad and keyboard input, editable expression, history.
+- **Calculator:** keypad and keyboard input, editable expression, inline history (tap restores the expression, long-press inserts the result).
+- **Number format:** choose the decimal and thousands separators (defaults to your system region).
 - **Unit price:** enter price and quantity per item; the cheapest one is highlighted.
 - **Discount:** fill in any two of price, percent off, amount off and final price to get the others.
 - **Keyboard:** Ctrl+Tab and Ctrl+Shift+Tab switch between tabs.
