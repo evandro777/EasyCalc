@@ -20,6 +20,13 @@ void main() {
         contrast(s.onTertiary, s.tertiary),
         greaterThanOrEqualTo(4.5),
       ); // the = key
+      for (final (bg, fg) in [
+        (s.primaryContainer, s.onPrimaryContainer), // operator keys
+        (s.surfaceContainerHigh, s.onSurface), // digit keys
+        (s.surfaceContainerHigh, s.error), // C
+      ]) {
+        expect(contrast(fg, bg), greaterThanOrEqualTo(4.5));
+      }
     });
   }
 }

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'amber.dart';
 import 'app_menu.dart';
 import 'calculator_page.dart';
 import 'l10n/app_localizations.dart';
+import 'number_format.dart';
 import 'percent_page.dart';
 import 'unit_price_page.dart';
 
@@ -36,16 +38,16 @@ class EasyCalcApp extends StatelessWidget {
         );
     return ThemeData(
       colorScheme: s,
-      useMaterial3: true,
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: dark ? s.tertiary : const Color(0xFFB26A00),
+        cursorColor: amberInk(s),
         selectionColor: s.primary.withValues(alpha: 0.35),
-        selectionHandleColor: dark ? s.tertiary : const Color(0xFFB26A00),
+        selectionHandleColor: amberInk(s),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 64,
+        height: 72,
         indicatorColor: s.secondaryContainer,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+        backgroundColor: Colors.transparent, // Home paints the full-width bar
+        elevation: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -89,6 +91,8 @@ class _HomeState extends State<Home> {
 
   void _show(int i) {
     if (i == _tab) return; // re-tapping the current tab keeps the focus
+    // An Undo bar belongs to the tab that showed it.
+    ScaffoldMessenger.of(context).clearSnackBars();
     setState(() => _tab = i);
     // After the frame: a hidden page cannot take the focus.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -143,26 +147,36 @@ class _HomeState extends State<Home> {
           ),
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _show,
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.calculate_outlined),
-            selectedIcon: const Icon(Icons.calculate),
-            label: l.tabCalc,
+      // The bar's colour spans the window; its tabs line up with the 520px content.
+      bottomNavigationBar: Material(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _show,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.calculate_outlined),
+                  selectedIcon: const Icon(Icons.calculate),
+                  label: l.tabCalc,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.sell_outlined),
+                  selectedIcon: const Icon(Icons.sell),
+                  label: l.tabUnitPrice,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.percent_outlined),
+                  selectedIcon: const Icon(Icons.percent),
+                  label: l.tabPercent,
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.sell_outlined),
-            selectedIcon: const Icon(Icons.sell),
-            label: l.tabUnitPrice,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.percent_outlined),
-            selectedIcon: const Icon(Icons.percent),
-            label: l.tabPercent,
-          ),
-        ],
+        ),
       ),
     );
   }

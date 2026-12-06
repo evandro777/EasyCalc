@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'app_menu.dart';
 import 'l10n/app_localizations.dart';
 import 'logic.dart';
-import 'percent_page.dart';
+import 'number_format.dart';
 
 enum _Kind { digit, op, clear, equals }
 
@@ -64,7 +64,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
     ['%', '0', '.', '='],
   ];
   static const _allowed = '0123456789+-*/()%.,×÷−';
-  static const _tabular = [FontFeature.tabularFigures()];
 
   @override
   void initState() {
@@ -222,7 +221,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             title: Text(
                               result,
                               style: Theme.of(ctx).textTheme.titleLarge
-                                  ?.copyWith(fontFeatures: _tabular),
+                                  ?.copyWith(fontFeatures: tabularFigures),
                             ),
                             subtitle: Text(expr),
                             onTap: () {
@@ -235,6 +234,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             },
                           ),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      l.historyHint,
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   TextButton(
@@ -257,7 +265,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     };
     final (bg, fg) = switch (kind) {
       _Kind.digit => (s.surfaceContainerHigh, s.onSurface),
-      _Kind.op => (s.secondaryContainer, s.onSecondaryContainer),
+      _Kind.op => (s.primaryContainer, s.onPrimaryContainer),
       _Kind.clear => (s.surfaceContainerHigh, s.error),
       _Kind.equals => (s.tertiary, s.onTertiary),
     };
@@ -295,6 +303,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final theme = Theme.of(context);
     final sep = _sep();
     final live = _eval(_c.text);
+    final liveText = live == null ? '' : fmt(context, live, digits: 10);
+    // Nothing to preview once the input already shows the answer.
+    final showLive = liveText.replaceAll('-', '−') != _c.text;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () => _tap('C'),
@@ -306,16 +317,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
             final pad = (box.maxHeight * 0.58).clamp(280.0, 392.0);
             return Column(
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: l.history,
-                      icon: const Icon(Icons.history),
-                      onPressed: _showHistory,
-                    ),
-                    const Spacer(),
-                    const AppMenu(),
-                  ],
+                PageBar(
+                  leading: IconButton(
+                    tooltip: l.history,
+                    icon: const Icon(Icons.history),
+                    onPressed: _showHistory,
+                  ),
                 ),
                 Expanded(
                   child: Column(
@@ -335,7 +342,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                   '$expr = $result',
                                   textAlign: TextAlign.right,
                                   style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontFeatures: _tabular,
+                                    fontFeatures: tabularFigures,
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
@@ -360,7 +367,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                                 maxLines: 1,
                                 style: theme.textTheme.displayMedium?.copyWith(
                                   fontWeight: FontWeight.w300,
-                                  fontFeatures: _tabular,
+                                  fontFeatures: tabularFigures,
                                 ),
                                 // Android: the app keypad is the only input, but cursor and selection still work.
                                 keyboardType:
@@ -402,11 +409,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         child: Text(
                           _showError
                               ? l.error
-                              : (live == null
+                              : (liveText.isEmpty || !showLive
                                     ? ''
-                                    : '= ${fmt(context, live, digits: 10)}'),
+                                    : '= $liveText'),
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            fontFeatures: _tabular,
+                            fontFeatures: tabularFigures,
                             color: _showError
                                 ? theme.colorScheme.error
                                 : theme.colorScheme.onSurfaceVariant,

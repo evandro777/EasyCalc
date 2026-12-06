@@ -2,6 +2,7 @@ import 'package:easycalc/app_menu.dart';
 import 'package:easycalc/calculator_page.dart';
 import 'package:easycalc/l10n/app_localizations.dart';
 import 'package:easycalc/main.dart';
+import 'package:easycalc/number_format.dart';
 import 'package:easycalc/percent_page.dart';
 import 'package:easycalc/unit_price_page.dart';
 import 'package:flutter/material.dart';
@@ -98,43 +99,6 @@ void main() {
     await t.tap(find.text('Clear all'));
     await t.pump();
     expect(price, findsNWidgets(2));
-  });
-
-  testWidgets('Add item sits above the cards and focuses the new row', (
-    t,
-  ) async {
-    t.view.physicalSize = const Size(400, 500);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(app(const UnitPricePage()));
-    final add = find.text('Add item');
-    expect(
-      t.getBottomLeft(add).dy,
-      lessThan(t.getTopLeft(find.widgetWithText(TextField, 'Price').first).dy),
-    );
-    for (var n = 3; n <= 10; n++) {
-      // The header scrolls away with the list; bring it back to tap again.
-      await t.scrollUntilVisible(
-        add,
-        -200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await t.pumpAndSettle();
-      await t.tap(add);
-      await t.pumpAndSettle();
-      final price = find.widgetWithText(TextField, 'Price').last;
-      expect(
-        t
-            .widget<EditableText>(
-              find.descendant(of: price, matching: find.byType(EditableText)),
-            )
-            .focusNode
-            .hasFocus,
-        isTrue,
-        reason: 'row $n',
-      );
-      expect(t.getRect(price).bottom, lessThanOrEqualTo(500));
-    }
   });
 
   testWidgets('other tabs turn "," into the locale decimal separator', (
@@ -394,6 +358,150 @@ void main() {
         await press(t, k);
       }
       expect(ctl(t).text, '1');
+    });
+
+    testWidgets('the preview disappears once = shows the answer', (t) async {
+      await t.pumpWidget(app(const CalculatorPage()));
+      for (final k in ['2', '+', '3']) {
+        await press(t, k);
+      }
+      expect(find.text('= 5'), findsOneWidget);
+      await press(t, '=');
+      expect(ctl(t).text, '5');
+      expect(find.text('= 5'), findsNothing);
+    });
+  });
+
+  group('Pasted numbers', () {
+    tearDown(() => numberStyle.value = (dec: null, group: false, cents: false));
+
+    testWidgets('keep the last mark as the decimal one', (t) async {
+      numberStyle.value = (dec: '.', group: false, cents: false);
+      await t.pumpWidget(app(const UnitPricePage()));
+      final price = find.byType(TextField).first;
+      await t.enterText(price, '1,234.50');
+      expect(t.widget<TextField>(price).controller!.text, '1234.50');
+      await t.enterText(price, '1.234,50');
+      expect(t.widget<TextField>(price).controller!.text, '1234.50');
+      // The old text shares its start with the paste.
+      await t.enterText(price, '1,2');
+      await t.enterText(price, '1,234.50');
+      expect(t.widget<TextField>(price).controller!.text, '1234.50');
+      numberStyle.value = (dec: ',', group: false, cents: false);
+      await t.pumpWidget(app(UnitPricePage(key: UniqueKey())));
+      await t.enterText(price, '1,234.50');
+      expect(t.widget<TextField>(price).controller!.text, '1234,50');
+    });
+
+    testWidgets('the calculator keeps an expression with mixed marks', (
+      t,
+    ) async {
+      numberStyle.value = (dec: '.', group: false, cents: false);
+      await t.pumpWidget(app(const CalculatorPage()));
+      await t.enterText(find.byType(TextField), '1,5+2.5');
+      expect(
+        t.widget<TextField>(find.byType(TextField)).controller!.text,
+        '1.5+2.5',
+      );
+    });
+  });
+
+  testWidgets('the currency symbol follows the number region', (t) async {
+    final saved = numberLocale;
+    addTearDown(() => numberLocale = saved);
+    numberLocale = () => 'pt_BR'; // English UI, Brazilian region
+    await t.pumpWidget(app(const UnitPricePage()));
+    expect(find.text('R\$ '), findsWidgets);
+  });
+
+  testWidgets('number fields drop letters and exponents', (t) async {
+    await t.pumpWidget(app(const UnitPricePage()));
+    final price = find.byType(TextField).first;
+    await t.enterText(price, '12a');
+    expect(t.widget<TextField>(price).controller!.text, '12');
+    await t.enterText(price, '1e3');
+    expect(t.widget<TextField>(price).controller!.text, '13');
+    await t.enterText(price, '-5'); // not a price
+    expect(t.widget<TextField>(price).controller!.text, '5');
+    await t.pumpWidget(app(PercentPage(key: UniqueKey())));
+    await t.enterText(find.byType(TextField).at(1), '-5x');
+    expect(
+      t.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+      '-5',
+    );
+    await t.enterText(find.byType(TextField).at(1), '5-3'); // not a number
+    expect(
+      t.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+      '-5',
+    );
+  });
+
+  testWidgets('the Undo bar goes away when the tab changes', (t) async {
+    await t.pumpWidget(const EasyCalcApp());
+    await t.pumpAndSettle();
+    await t.tap(find.text('Unit price'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, '5'); // the first price
+    await t.tap(find.text('Clear all'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Undo'), findsOneWidget);
+    await t.tap(find.text('Calculator'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('the menu icon sits at the same place on every page', (t) async {
+    Future<Offset> menu(Widget page) async {
+      await t.pumpWidget(app(page));
+      return t.getTopRight(find.byIcon(Icons.menu));
+    }
+
+    final calc = await menu(const CalculatorPage());
+    expect(await menu(const UnitPricePage()), calc);
+    expect(await menu(const PercentPage()), calc);
+  });
+
+  group('Clear all can be undone', () {
+    testWidgets('unit price', (t) async {
+      await t.pumpWidget(app(const UnitPricePage()));
+      final price = find.widgetWithText(TextField, 'Price');
+      await t.enterText(price.at(0), '5');
+      await t.enterText(price.at(1), '7');
+      await t.pump();
+      expect(price, findsNWidgets(3));
+      await t.tap(find.text('Clear all'));
+      await t.pump();
+      expect(price, findsNWidgets(2));
+      expect(t.widget<TextField>(price.at(0)).controller!.text, '');
+      await t.pumpAndSettle(); // the snackbar slides in
+      await t.tap(find.text('Undo'));
+      await t.pump();
+      expect(price, findsNWidgets(3));
+      expect(t.widget<TextField>(price.at(0)).controller!.text, '5');
+      expect(t.widget<TextField>(price.at(1)).controller!.text, '7');
+    });
+
+    testWidgets('discount keeps its computed fields', (t) async {
+      await t.pumpWidget(app(const PercentPage()));
+      String text(int i) =>
+          t.widget<TextField>(find.byType(TextField).at(i)).controller!.text;
+      await t.enterText(find.byType(TextField).at(0), '80');
+      await t.enterText(find.byType(TextField).at(1), '25');
+      expect(text(3), '60');
+      await t.tap(find.text('Clear all'));
+      await t.pump();
+      expect(text(3), '');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Undo'));
+      await t.pump();
+      expect([text(0), text(1), text(2), text(3)], ['80', '25', '20', '60']);
+    });
+
+    testWidgets('nothing to undo when it was already empty', (t) async {
+      await t.pumpWidget(app(const UnitPricePage()));
+      await t.tap(find.text('Clear all'));
+      await t.pump();
+      expect(find.text('Undo'), findsNothing);
     });
   });
 }

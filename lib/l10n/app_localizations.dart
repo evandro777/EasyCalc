@@ -227,6 +227,30 @@ abstract class AppLocalizations {
   /// **'No calculations yet'**
   String get noHistory;
 
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared'**
+  String get cleared;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @historyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to edit the expression. Long-press to insert the result.'**
+  String get historyHint;
+
   /// No description provided for @backspace.
   ///
   /// In en, this message translates to:
@@ -251,12 +275,6 @@ abstract class AppLocalizations {
   /// **'Unit price'**
   String get unitPrice;
 
-  /// No description provided for @addItem.
-  ///
-  /// In en, this message translates to:
-  /// **'Add item'**
-  String get addItem;
-
   /// No description provided for @clearAll.
   ///
   /// In en, this message translates to:
@@ -280,12 +298,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+{pct}% vs {letter}'**
   String vsBest(String pct, String letter);
-
-  /// No description provided for @clear.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get clear;
 
   /// No description provided for @calculated.
   ///

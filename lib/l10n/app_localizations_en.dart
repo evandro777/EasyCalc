@@ -83,6 +83,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noHistory => 'No calculations yet';
 
   @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String get cleared => 'Cleared';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get historyHint =>
+      'Tap to edit the expression. Long-press to insert the result.';
+
+  @override
   String get backspace => 'Delete';
 
   @override
@@ -93,9 +106,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitPrice => 'Unit price';
-
-  @override
-  String get addItem => 'Add item';
 
   @override
   String get clearAll => 'Clear all';
@@ -110,9 +120,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String vsBest(String pct, String letter) {
     return '+$pct% vs $letter';
   }
-
-  @override
-  String get clear => 'Clear';
 
   @override
   String get calculated => 'Calculated';

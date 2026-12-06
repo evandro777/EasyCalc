@@ -59,6 +59,33 @@ Future<void> _setLocale(String? code) async {
   }
 }
 
+/// "Cleared" with an Undo action. Each page restores its own state in [undo].
+void showUndo(BuildContext context, VoidCallback undo) {
+  final l = AppLocalizations.of(context);
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(l.cleared),
+        action: SnackBarAction(label: l.undo, onPressed: undo),
+      ),
+    );
+}
+
+/// The fixed top row of every page: an optional [leading] action on the left
+/// and the [AppMenu] on the right, at the same height on every tab.
+class PageBar extends StatelessWidget {
+  const PageBar({super.key, this.leading});
+
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 48,
+    child: Row(children: [?leading, const Spacer(), const AppMenu()]),
+  );
+}
+
 /// The burger menu every page shows in its top row: language, number format
 /// and About.
 class AppMenu extends StatelessWidget {
