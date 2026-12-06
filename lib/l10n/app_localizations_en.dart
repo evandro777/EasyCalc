@@ -49,6 +49,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thousandsSeparator => 'Thousands separator';
 
   @override
+  String get priceCents => 'Auto decimals for prices';
+
+  @override
   String get close => 'Close';
 
   @override

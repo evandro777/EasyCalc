@@ -53,10 +53,19 @@ Seps seps(BuildContext context) {
   return (dec: dec, group: style.group ? (dec == ',' ? '.' : ',') : null);
 }
 
-String fmt(BuildContext context, double v, {int digits = 8}) {
+/// [fixed] shows exactly 2 decimals (the price mask re-reads the digits).
+String fmt(
+  BuildContext context,
+  double v, {
+  int digits = 8,
+  bool fixed = false,
+}) {
   final (:dec, :group) = seps(context);
   final s =
-      NumberFormat('${group == null ? '0' : '#,##0'}.${'#' * digits}', 'en')
+      NumberFormat(
+            '${group == null ? '0' : '#,##0'}.${fixed ? '00' : '#' * digits}',
+            'en',
+          )
           .format(v)
           .replaceAllMapped(RegExp('[.,]'), (m) => m[0] == '.' ? dec : group!);
   return s == '-0' ? '0' : s; // a tiny negative like -2.8e-17 rounds to "-0"
@@ -134,6 +143,69 @@ TextInputFormatter decimalFormatter(BuildContext context) {
   return TextInputFormatter.withFunction((old, v) => editSeparators(s, old, v));
 }
 
+/// Keeps the digits and reads them as cents: "123" → "1,23", "5" → "0,05".
+String maskCents(Seps seps, String text) {
+  final digits = text
+      .replaceAll(RegExp(r'\D'), '')
+      .replaceFirst(RegExp('^0+'), '');
+  if (digits.isEmpty) return '';
+  final p = digits.padLeft(3, '0');
+  var int = p.substring(0, p.length - 2);
+  final g = seps.group;
+  if (g != null) {
+    int = int.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => g);
+  }
+  return '$int${seps.dec}${p.substring(p.length - 2)}';
+}
+
+/// Fields (keyed by their controller) where a typed separator turned the mask
+/// off, until the field is emptied or typed over.
+final _free = Expando<bool>();
+
+int _separators(String s) => RegExp('[.,]').allMatches(s).length;
+
+/// [decimalFormatter], or the cents mask when that option is on. Typing a
+/// separator in a masked [field] moves the decimal point there and the field
+/// then behaves as if the mask were off.
+TextInputFormatter priceFormatter(BuildContext context, Object field) {
+  final s = seps(context);
+  if (!numberStyle.value.cents) return decimalFormatter(context);
+  return TextInputFormatter.withFunction((old, v) {
+    final replaced =
+        old.text.isNotEmpty &&
+        old.selection.start == 0 &&
+        old.selection.end == old.text.length;
+    if (v.text.isEmpty || replaced) _free[field] = false;
+    if (_free[field] ?? false) return editSeparators(s, old, v);
+    if (_separators(v.text) > _separators(old.text)) {
+      _free[field] = true;
+      if (old.text.isEmpty || replaced) return editSeparators(s, old, v);
+      var int = old.text.replaceAll(RegExp(r'\D'), '');
+      int = int.replaceFirst(RegExp('^0+'), '');
+      final t = '${int.isEmpty ? '0' : int}${s.dec}';
+      return TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
+      );
+    }
+    final t = maskCents(s, v.text);
+    return TextEditingValue(
+      text: t,
+      selection: TextSelection.collapsed(offset: t.length),
+    );
+  });
+}
+
+/// Drops a dangling "10," from [c] when the focus leaves [child].
+Widget trimSeparator(TextEditingController c, Widget child) => Focus(
+  canRequestFocus: false,
+  skipTraversal: true,
+  onFocusChange: (focused) {
+    if (!focused) c.text = c.text.replaceFirst(RegExp(r'[.,]$'), '');
+  },
+  child: child,
+);
+
 class PercentPage extends StatelessWidget {
   const PercentPage({super.key, this.focusNode});
 
@@ -151,6 +223,7 @@ class PercentPage extends StatelessWidget {
           labels: [l.price, l.discount, l.discountAmount, l.finalPrice],
           solve: solveDiscount,
           money: 2,
+          prices: const {0, 2, 3},
           anchor: 0,
           focusNode: focusNode,
         ),
@@ -167,6 +240,7 @@ class SolverCard extends StatefulWidget {
     required this.labels,
     required this.solve,
     this.money,
+    this.prices = const {},
     this.anchor,
     this.focusNode,
   });
@@ -179,6 +253,7 @@ class SolverCard extends StatefulWidget {
   /// Gets one value per field (two non-null) and returns them all, or null.
   final List<double>? Function(List<double?>) solve;
   final int? money; // field shown with the currency symbol
+  final Set<int> prices; // fields that take the cents mask
   final int? anchor; // once typed, never recomputed
 
   @override
@@ -238,7 +313,13 @@ class _SolverCardState extends State<SolverCard> {
       for (var k = 0; k < _c.length; k++) inputs.contains(k) ? v[k] : null,
     ]);
     for (final k in targets) {
-      _c[k].text = r == null ? '—' : fmt(context, r[k]);
+      _c[k].text = r == null
+          ? '—'
+          : fmt(
+              context,
+              r[k],
+              fixed: numberStyle.value.cents && widget.prices.contains(k),
+            );
     }
     _order.removeWhere(targets.contains);
     setState(() => _auto = targets);
@@ -254,7 +335,11 @@ class _SolverCardState extends State<SolverCard> {
     });
   }
 
-  Widget _field(int i) {
+  Widget _field(int i) => widget.prices.contains(i)
+      ? trimSeparator(_c[i], _textField(i))
+      : _textField(i);
+
+  Widget _textField(int i) {
     final l = AppLocalizations.of(context);
     final s = Theme.of(context).colorScheme;
     final computed = _auto.contains(i);
@@ -267,7 +352,11 @@ class _SolverCardState extends State<SolverCard> {
       controller: _c[i],
       focusNode: i == 0 ? widget.focusNode : null,
       onChanged: (_) => _changed(i),
-      inputFormatters: [decimalFormatter(context)],
+      inputFormatters: [
+        widget.prices.contains(i)
+            ? priceFormatter(context, _c[i])
+            : decimalFormatter(context),
+      ],
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
         signed: true,

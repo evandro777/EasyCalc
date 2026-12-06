@@ -151,13 +151,13 @@ void main() {
   });
 
   group('Number format', () {
-    tearDown(() => numberStyle.value = (dec: null, group: false));
+    tearDown(() => numberStyle.value = (dec: null, group: false, cents: false));
 
     TextEditingController ctl(WidgetTester t, [int i = 0]) =>
         t.widget<TextField>(find.byType(TextField).at(i)).controller!;
 
     testWidgets('grouped results keep their value when reused', (t) async {
-      numberStyle.value = (dec: ',', group: true);
+      numberStyle.value = (dec: ',', group: true, cents: false);
       await t.pumpWidget(app(const CalculatorPage()));
       Future<void> press(String keys) async {
         for (final k in keys.split('')) {
@@ -184,7 +184,7 @@ void main() {
         'grouping': true,
       });
       await loadLocale();
-      expect(numberStyle.value, (dec: ',', group: true));
+      expect(numberStyle.value, (dec: ',', group: true, cents: false));
       await t.pumpWidget(app(const CalculatorPage()));
       Future<void> pick(String label) async {
         await t.tap(find.byIcon(Icons.menu));
@@ -199,11 +199,60 @@ void main() {
       final p = await SharedPreferences.getInstance();
       expect(p.getString('decimalSep'), '.');
       expect(p.getBool('grouping'), isFalse);
-      expect(numberStyle.value, (dec: '.', group: false));
+      expect(numberStyle.value, (dec: '.', group: false, cents: false));
+    });
+
+    testWidgets('price fields fill from the cents when enabled', (t) async {
+      numberStyle.value = (dec: ',', group: true, cents: true);
+      await t.pumpWidget(app(const UnitPricePage()));
+      Future<void> type(int i, String s) async {
+        await t.enterText(find.byType(TextField).at(i), s);
+      }
+
+      await type(0, '1');
+      expect(ctl(t).text, '0,01');
+      await type(0, '0,012');
+      expect(ctl(t).text, '0,12');
+      await type(0, '0,121');
+      expect(ctl(t).text, '1,21');
+      await type(0, '1234567');
+      expect(ctl(t).text, '12.345,67');
+      await type(0, '');
+      expect(ctl(t).text, '');
+      // A typed separator moves the decimal point and ends the mask.
+      await type(0, '1');
+      await type(0, '0,01,');
+      expect(ctl(t).text, '1,');
+      await type(0, '1,2');
+      expect(ctl(t).text, '1,2');
+      await type(0, '1,23');
+      await type(0, '1,234');
+      expect(ctl(t).text, '1,234');
+      await type(0, '');
+      await type(0, '5');
+      expect(ctl(t).text, '0,05');
+      await type(0, '110');
+      await type(0, '1,10,');
+      expect(ctl(t).text, '110,');
+      await type(0, '110,321');
+      expect(ctl(t).text, '110,321');
+      await type(0, '');
+      // Leaving the field drops a dangling separator.
+      await t.tap(find.byType(TextField).at(0));
+      await type(0, '10');
+      await type(0, '0,10,');
+      expect(ctl(t).text, '10,');
+      await t.tap(find.byType(TextField).at(1));
+      await t.pump();
+      expect(ctl(t).text, '10');
+      await type(0, '');
+      // Quantity is not a price.
+      await type(1, '12');
+      expect(ctl(t, 1).text, '12');
     });
 
     testWidgets('solved fields are grouped and still parse', (t) async {
-      numberStyle.value = (dec: ',', group: true);
+      numberStyle.value = (dec: ',', group: true, cents: false);
       await t.pumpWidget(app(const PercentPage()));
       await t.enterText(find.byType(TextField).at(0), '2000');
       await t.enterText(find.byType(TextField).at(1), '10');
@@ -217,7 +266,7 @@ void main() {
       await t.pumpWidget(const EasyCalcApp());
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).first, '1234.5');
-      numberStyle.value = (dec: ',', group: true);
+      numberStyle.value = (dec: ',', group: true, cents: false);
       await t.pumpAndSettle();
       expect(ctl(t).text, '1234,5');
       expect(find.text('= 1.234,5'), findsOneWidget);

@@ -13,6 +13,7 @@
   "decimalDot": "Dot: 1.5",
   "decimalComma": "Comma: 1,5",
   "thousandsSeparator": "Thousands separator",
+  "priceCents": "Auto decimals for prices",
   "close": "Close",
   "version": "Version {v}",
   "@version": { "placeholders": { "v": { "type": "String" } } },

@@ -13,6 +13,7 @@
   "decimalDot": "Ponto: 1.5",
   "decimalComma": "Vírgula: 1,5",
   "thousandsSeparator": "Separador de milhar",
+  "priceCents": "Centavos automáticos",
   "close": "Fechar",
   "version": "Versão {v}",
   "author": "Autor: {name}",

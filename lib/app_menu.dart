@@ -9,10 +9,16 @@ final localeNotifier = ValueNotifier<Locale?>(null);
 const _prefKey = 'locale';
 
 /// dec: '.' or ',', null = follow the language. group: thousands separator on.
-typedef NumberStyle = ({String? dec, bool group});
-final numberStyle = ValueNotifier<NumberStyle>((dec: null, group: false));
+/// cents: price fields fill from the right (1 → 0.01, 12 → 0.12).
+typedef NumberStyle = ({String? dec, bool group, bool cents});
+final numberStyle = ValueNotifier<NumberStyle>((
+  dec: null,
+  group: false,
+  cents: false,
+));
 const _decKey = 'decimalSep';
 const _groupKey = 'grouping';
+const _centsKey = 'priceCents';
 
 Future<void> loadLocale() async {
   try {
@@ -23,6 +29,7 @@ Future<void> loadLocale() async {
     numberStyle.value = (
       dec: dec == '.' || dec == ',' ? dec : null,
       group: p.getBool(_groupKey) ?? false,
+      cents: p.getBool(_centsKey) ?? false,
     );
   } catch (_) {
     // shortcut: a broken prefs store just means the defaults are used.
@@ -36,6 +43,7 @@ Future<void> _setNumberStyle(NumberStyle style) async {
     final dec = style.dec;
     dec == null ? await p.remove(_decKey) : await p.setString(_decKey, dec);
     await p.setBool(_groupKey, style.group);
+    await p.setBool(_centsKey, style.cents);
   } catch (_) {
     // Not saved: the choice still applies until the app closes.
   }
@@ -69,12 +77,23 @@ class AppMenu extends StatelessWidget {
           case 'about':
             showAbout(context);
           case 'group':
-            _setNumberStyle((dec: style.dec, group: !style.group));
+            _setNumberStyle((
+              dec: style.dec,
+              group: !style.group,
+              cents: style.cents,
+            ));
+          case 'cents':
+            _setNumberStyle((
+              dec: style.dec,
+              group: style.group,
+              cents: !style.cents,
+            ));
           case 'dec:system' || 'dec:.' || 'dec:,':
             final dec = v.substring(4);
             _setNumberStyle((
               dec: dec == 'system' ? null : dec,
               group: style.group,
+              cents: style.cents,
             ));
           default:
             _setLocale(v == 'system' ? null : v);
@@ -113,6 +132,11 @@ class AppMenu extends StatelessWidget {
           value: 'group',
           checked: numberStyle.value.group,
           child: Text(l.thousandsSeparator),
+        ),
+        CheckedPopupMenuItem(
+          value: 'cents',
+          checked: numberStyle.value.cents,
+          child: Text(l.priceCents),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(

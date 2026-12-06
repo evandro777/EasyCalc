@@ -173,6 +173,12 @@ abstract class AppLocalizations {
   /// **'Thousands separator'**
   String get thousandsSeparator;
 
+  /// No description provided for @priceCents.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto decimals for prices'**
+  String get priceCents;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:

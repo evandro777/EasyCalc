@@ -49,6 +49,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get thousandsSeparator => 'Separador de milhar';
 
   @override
+  String get priceCents => 'Centavos automáticos';
+
+  @override
   String get close => 'Fechar';
 
   @override

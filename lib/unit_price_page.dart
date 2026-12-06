@@ -147,16 +147,21 @@ class _UnitPricePageState extends State<UnitPricePage> {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: TextField(
-                            controller: _rows[i].$1,
-                            focusNode: i == 0 ? widget.focusNode : null,
-                            autofocus: i == _autofocusRow,
-                            keyboardType: kb,
-                            inputFormatters: [decimalFormatter(context)],
-                            onChanged: (v) => _onTyped(i, v),
-                            decoration: InputDecoration(
-                              labelText: l.price,
-                              prefixText: '$currency ',
+                          child: trimSeparator(
+                            _rows[i].$1,
+                            TextField(
+                              controller: _rows[i].$1,
+                              focusNode: i == 0 ? widget.focusNode : null,
+                              autofocus: i == _autofocusRow,
+                              keyboardType: kb,
+                              inputFormatters: [
+                                priceFormatter(context, _rows[i].$1),
+                              ],
+                              onChanged: (v) => _onTyped(i, v),
+                              decoration: InputDecoration(
+                                labelText: l.price,
+                                prefixText: '$currency ',
+                              ),
                             ),
                           ),
                         ),
